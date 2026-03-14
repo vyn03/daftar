@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生登记 · 身份证/手机号格式化 · 导出Excel保留前导零</title>
+    <!-- Bootstrap 5 简洁样式 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            background-color: #eef2f7;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 2rem 1rem;
+        }
+        .card-custom {
+            border: none;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 35px -8px rgba(0,20,50,0.15);
+            background-color: white;
+            overflow: hidden;
+        }
+        .form-section {
+            background-color: #f9fcff;
+            border-bottom: 1px solid #dde7f0;
+            padding: 1.8rem 2rem;
+        }
+        .table thead th {
+            background-color: #1a3e5c;
+            color: white;
+            font-weight: 500;
+            font-size: 0.95rem;
+            vertical-align: middle;
+            white-space: nowrap;
+            padding: 1rem 0.8rem;
+            border-bottom: none;
+        }
+        .table td {
+            vertical-align: middle;
+            padding: 0.75rem 0.5rem;
+            background-color: white;
+        }
+        .table tbody tr:hover td {
+            background-color: #f2f8ff;
+        }
+        .input-catitan, .input-bayaran {
+            width: 100%;
+            border: 1px solid #ced8e2;
+            border-radius: 8px;
+            padding: 0.4rem 0.6rem;
+            font-size: 0.9rem;
+            transition: 0.15s;
+            background-color: #fff;
+        }
+        .input-catitan:focus, .input-bayaran:focus {
+            border-color: #1e4f8a;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(30,79,138,0.2);
+        }
+        .delete-btn {
+            border-radius: 30px;
+            font-size: 0.8rem;
+            padding: 0.25rem 0.9rem;
+            background-color: #ffe7e7;
+            color: #b02a2a;
+            border: 1px solid #ffb3b3;
+        }
+        .delete-btn:hover {
+            background-color: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+        .btn-register {
+            background: #1e4f8a;
+            color: white;
+            border-radius: 40px;
+            padding: 0.75rem 2.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            border: none;
+            box-shadow: 0 6px 12px rgba(20,60,120,0.25);
+        }
+        .btn-register:hover {
+            background: #113a60;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 18px rgba(10,40,80,0.3);
+        }
+        .btn-outline-excel {
+            border: 2px solid #1f7b4d;
+            color: #1f7b4d;
+            border-radius: 30px;
+            padding: 0.4rem 1.5rem;
+            font-weight: 600;
+        }
+        .btn-outline-excel:hover {
+            background-color: #1f7b4d;
+            color: white;
+        }
+        .btn-outline-print {
+            border: 2px solid #6c757d;
+            color: #3e4a55;
+            border-radius: 30px;
+            padding: 0.4rem 1.5rem;
+            font-weight: 600;
+        }
+        .btn-outline-print:hover {
+            background-color: #49545e;
+            color: white;
+        }
+        .badge-count {
+            background-color: #d3e3f5;
+            color: #1a3e5c;
+            border-radius: 40px;
+            padding: 0.5rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        /* 打印样式优化 */
+        @media print {
+            .no-print, .form-section, .btn, .badge-count, .delete-btn, .table thead th:last-child, .table td:last-child {
+                display: none !important;
+            }
+            .table {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 12pt;
+            }
+            .table td, .table th {
+                border: 1px solid black !important;
+                padding: 6px;
+            }
+            .input-catitan, .input-bayaran {
+                border: none !important;
+                box-shadow: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                font-size: 12pt !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+        /* 小屏优化 */
+        .table-responsive {
+            border-radius: 1rem;
+        }
+        .hint-text {
+            font-size: 0.8rem;
+            color: #5f7d9c;
+            margin-top: 0.3rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-xl">
+        <!-- 主卡片 -->
+        <div class="card card-custom">
+            <div class="form-section">
+                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                    <h3 class="fw-bold mb-0" style="color: #11334d;"><i class="fas fa-user-pen me-2"></i>Daftar Pelajar · 学生登记</h3>
+                    <div class="badge-count mt-2 mt-sm-0">
+                        <i class="fas fa-users me-1"></i> <span id="studentCount">0</span> 名登记
+                    </div>
+                </div>
+                <div class="row g-3 mt-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold"><i class="fas fa-signature me-1"></i>NAMA CALON (学生名字)</label>
+                        <input type="text" class="form-control form-control-lg" id="studentName" placeholder="Ali Bin Abu" autocomplete="off">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold"><i class="fas fa-id-card me-1"></i>NOK/P (12位身份证)</label>
+                        <input type="text" class="form-control form-control-lg" id="idCard" placeholder="070809130504" maxlength="12" inputmode="numeric" autocomplete="off">
+                        <div class="hint-text">12位数字，自动加连字符显示 (例: 070809-13-0504)</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold"><i class="fas fa-mobile-alt me-1"></i>NO TEL (10或11位手机)</label>
+                        <input type="text" class="form-control form-control-lg" id="mobilePhone" placeholder="0101110000" maxlength="11" inputmode="numeric" autocomplete="off">
+                        <div class="hint-text">10或11位数字，自动加连字符 (例: 010-1110000 或 011-23456789)</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mt-4 align-items-center">
+                    <button class="btn btn-register" id="addStudentBtn">
+                        <i class="fas fa-plus-circle me-2"></i>登记 · 放入表格
+                    </button>
+                    <div class="btn-group gap-2">
+                        <button class="btn btn-outline-excel" id="exportExcelBtn"><i class="fas fa-file-excel me-2"></i>Eksport Excel</button>
+                        <button class="btn btn-outline-print" id="printBtn"><i class="fas fa-print me-2"></i>Cetak (打印)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 表格区域 (带操作列，管理员可填CATITAN & BAYARAN) -->
+            <div class="p-4">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0 align-middle" id="studentTable">
+                        <thead>
+                            <tr>
+                                <th>BIL</th>
+                                <th>NAMA CALON</th>
+                                <th>NOK/P (12 digit)</th>
+                                <th>NO TEL</th>
+                                <th>CATITAN</th>
+                                <th>BAYARAN</th>
+                                <th class="no-print">TINDAKAN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted small mt-3 mb-0"><i class="far fa-pen-to-square me-1"></i>CATITAN 和 BAYARAN 可直接在表格内编辑，管理员后期填写。身份证和手机号自动格式化，导出Excel时保留前导零。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- 数据存储 ----------
+            let students = [
+                { name: 'Siti Aisyah', idCard: '990203080976', mobile: '0198765432', catitan: '', bayaran: '' },
+                { name: 'Ahmad Faiz', idCard: '020405101234', mobile: '01123456789', catitan: 'Lulus temuduga', bayaran: 'RM 150' }
+            ];
+
+            // DOM 元素
+            const tbody = document.getElementById('studentTableBody');
+            const studentCountSpan = document.getElementById('studentCount');
+            const nameInput = document.getElementById('studentName');
+            const idCardInput = document.getElementById('idCard');
+            const mobileInput = document.getElementById('mobilePhone');
+            const addBtn = document.getElementById('addStudentBtn');
+            const exportBtn = document.getElementById('exportExcelBtn');
+            const printBtn = document.getElementById('printBtn');
+
+            // 辅助: 去除所有空白字符
+            function removeWhitespace(str) {
+                return str.replace(/\s+/g, '');
+            }
+
+            // 格式化身份证: 6-2-4
+            function formatIDCard(id) {
+                if (!id || id.length !== 12) return id; // 安全保护
+                return id.slice(0,6) + '-' + id.slice(6,8) + '-' + id.slice(8);
+            }
+
+            // 格式化手机号: 第3位后加连字符 (支持10或11位)
+            function formatPhone(phone) {
+                if (!phone) return phone;
+                // 至少4位才加连字符
+                if (phone.length >= 4) {
+                    return phone.slice(0,3) + '-' + phone.slice(3);
+                }
+                return phone;
+            }
+
+            // 简易转义
+            function escapeHtml(unsafe) {
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            // 渲染表格 (身份证和手机号显示格式化版本)
+            function renderTable() {
+                if (!tbody) return;
+
+                let html = '';
+                if (students.length === 0) {
+                    html = `<tr><td colspan="7" class="text-center py-5 text-secondary bg-light"><i class="fas fa-clipboard-list fa-2x mb-2"></i><br />Tiada data pelajar. Sila daftar.</td></tr>`;
+                } else {
+                    students.forEach((stu, index) => {
+                        const safeName = escapeHtml(stu.name);
+                        // 显示格式化后的身份证和手机号
+                        const displayId = formatIDCard(stu.idCard);
+                        const displayMobile = formatPhone(stu.mobile);
+                        const catitanVal = escapeHtml(stu.catitan || '');
+                        const bayaranVal = escapeHtml(stu.bayaran || '');
+                        const serial = index + 1;
+
+                        html += `<tr data-row-index="${index}">
+                            <td class="fw-semibold">${serial}</td>
+                            <td>${safeName}</td>
+                            <td>${displayId}</td>
+                            <td>${displayMobile}</td>
+                            <td>
+                                <input type="text" class="input-catitan form-control-sm" value="${catitanVal}" placeholder="--" data-index="${index}" data-field="catitan">
+                            </td>
+                            <td>
+                                <input type="text" class="input-bayaran form-control-sm" value="${bayaranVal}" placeholder="--" data-index="${index}" data-field="bayaran">
+                            </td>
+                            <td class="no-print">
+                                <button class="btn delete-btn" data-index="${index}" title="Padam pelajar"><i class="fas fa-trash-alt me-1"></i>Padam</button>
+                            </td>
+                        </tr>`;
+                    });
+                }
+
+                tbody.innerHTML = html;
+                studentCountSpan.textContent = students.length;
+            }
+
+            // 更新students中某个字段 (来自输入框事件)
+            function updateStudentField(index, field, value) {
+                if (index >= 0 && index < students.length) {
+                    students[index][field] = value;
+                }
+            }
+
+            // 添加学生
+            function addStudent() {
+                let rawName = nameInput.value.trim();
+                if (rawName === '') {
+                    alert('Nama pelajar tidak boleh kosong. (学生名字不能为空)');
+                    nameInput.focus();
+                    return;
+                }
+
+                // 身份证: 去空格 + 12位数字
+                let rawId = removeWhitespace(idCardInput.value);
+                if (!/^\d{12}$/.test(rawId)) {
+                    alert('NOK/P mesti 12 digit angka. (身份证必须为12位数字)');
+                    idCardInput.focus();
+                    return;
+                }
+
+                // 手机: 去空格 + 10或11位数字
+                let rawMobile = removeWhitespace(mobileInput.value);
+                if (!/^\d{10,11}$/.test(rawMobile)) {
+                    alert('NO TEL mesti 10 atau 11 digit angka. (手机号码必须为10或11位数字)');
+                    mobileInput.focus();
+                    return;
+                }
+
+                // 加入新学生 (catitan, bayaran 默认为空)
+                students.push({
+                    name: rawName,
+                    idCard: rawId,
+                    mobile: rawMobile,
+                    catitan: '',
+                    bayaran: ''
+                });
+
+                renderTable();
+
+                // 清空输入框
+                nameInput.value = '';
+                idCardInput.value = '';
+                mobileInput.value = '';
+                nameInput.focus();
+            }
+
+            // 删除学生
+            function deleteStudent(index) {
+                if (index >= 0 && index < students.length) {
+                    const name = students[index].name;
+                    if (confirm(`Padam pelajar "${name}"?`)) {
+                        students.splice(index, 1);
+                        renderTable();
+                    }
+                }
+            }
+
+            // 导出Excel (CSV格式) - 使用格式化后的身份证和手机号
+            function exportToExcel() {
+                const headers = ['BIL', 'NAMA CALON', 'NOK/P', 'NO TEL', 'CATITAN', 'BAYARAN'];
+                const rows = students.map((stu, idx) => [
+                    idx + 1,
+                    stu.name,
+                    formatIDCard(stu.idCard),       // 格式化身份证
+                    formatPhone(stu.mobile),         // 格式化手机号
+                    stu.catitan || '',
+                    stu.bayaran || ''
+                ]);
+
+                let csvContent = headers.join(',') + '\n';
+                rows.forEach(row => {
+                    const escapedRow = row.map(cell => {
+                        // 如果字段包含逗号、引号或换行，用双引号包裹并转义内部引号
+                        if (typeof cell === 'string' && (cell.includes(',') || cell.includes('"') || cell.includes('\n'))) {
+                            return `"${cell.replace(/"/g, '""')}"`;
+                        }
+                        return cell;
+                    }).join(',');
+                    csvContent += escapedRow + '\n';
+                });
+
+                const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                link.setAttribute('download', 'senarai_pelajar.csv');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+
+            // ---------- 事件绑定 ----------
+            addBtn.addEventListener('click', addStudent);
+
+            [nameInput, idCardInput, mobileInput].forEach(input => {
+                input.addEventListener('keypress', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addStudent();
+                    }
+                });
+            });
+
+            document.addEventListener('click', function(e) {
+                const deleteBtn = e.target.closest('.delete-btn');
+                if (deleteBtn) {
+                    const index = deleteBtn.getAttribute('data-index');
+                    if (index !== null) deleteStudent(parseInt(index, 10));
+                }
+            });
+
+            tbody.addEventListener('input', function(e) {
+                const target = e.target;
+                if (target.classList.contains('input-catitan') || target.classList.contains('input-bayaran')) {
+                    const index = target.getAttribute('data-index');
+                    const field = target.getAttribute('data-field');
+                    if (index !== null && field) {
+                        updateStudentField(parseInt(index, 10), field, target.value);
+                    }
+                }
+            });
+
+            exportBtn.addEventListener('click', exportToExcel);
+
+            printBtn.addEventListener('click', function() {
+                window.print();
+            });
+
+            // 辅助: 限制身份证/手机输入只能数字
+            idCardInput.addEventListener('keypress', function(e) {
+                const char = String.fromCharCode(e.which);
+                if (!/^\d$/.test(char) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+            });
+            mobileInput.addEventListener('keypress', function(e) {
+                const char = String.fromCharCode(e.which);
+                if (!/^\d$/.test(char) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+            });
+
+            // 初始渲染
+            renderTable();
+        })();
+    </script>
+
+    <div class="container-xl mt-3 text-muted small text-center">
+        <i class="fas fa-print me-1"></i> 打印时自动隐藏操作按钮 · 身份证/手机号按格式显示，导出Excel保留前导零。
+    </div>
+</body>
+</html>
